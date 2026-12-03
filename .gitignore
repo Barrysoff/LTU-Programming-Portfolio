@@ -208,3 +208,5 @@ __marimo__/
 
 # My ignores
 *.png
+assignment_1b/data/
+assignment_1b/output/
