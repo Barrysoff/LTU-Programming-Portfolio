@@ -4,6 +4,8 @@ This repository contains the image-processing pipeline for assignment **D7089E (
 
 All pipeline parameters are centralized in a single `Config` dataclass and locked on the first image (`IMAGE_PATHS[0]`) before being applied uniformly to all pages.
 
+> **Note:** This `README.md` was generated with the assistance of AI (Gemini) and reviewed by the author.
+
 ---
 
 ## Project Structure
