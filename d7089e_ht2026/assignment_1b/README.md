@@ -18,7 +18,7 @@ All pipeline parameters are centralized in a single `Config` dataclass and locke
 │   ├── lines/<method>/<page>/  # Exported grayscale text-line crops (cX_lYYY.png)
 │   └── inspect/<method>/       # Per-page inspection overlays for Part 5d
 ├── README.md
-└── <assignment_1b.ipynb>       # Main Jupyter notebook (.ipynb) / exported script (.py)
+└── assignment_1b.ipynb         # Main Jupyter notebook (.ipynb) / exported script (.py)
 ```
 
 ---
