@@ -210,3 +210,18 @@ __marimo__/
 *.png
 assignment_1b/data/
 assignment_1b/output/
+
+# Extracted datasets (recreated from zip archives)
+d7089e_ht2026/assignment_2a/data/extracted/
+
+# Generated outputs, plots, and metric exports
+d7089e_ht2026/assignment_2a/outputs/
+
+# Jupyter checkpoints & cache
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+
+d7089e_ht2026/assignment_2a/data/*.zip
+d7089e_ht2026/assignment_2a/data/*.pt
