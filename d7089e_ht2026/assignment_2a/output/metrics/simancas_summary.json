@@ -3,13 +3,13 @@
     "num_images": 3,
     "total_detections": 164,
     "mean_detections_per_image": 54.666666666666664,
-    "mean_confidence": 0.5740554325464295,
-    "median_box_height_px": 79.55621337890625
+    "mean_confidence": 0.5739794433480356,
+    "median_box_height_px": 79.55010986328125
   },
   "bbox_map": {
     "num_images": 3,
-    "map": 0.13816790282726288,
-    "map_50": 0.5646589994430542,
+    "map": 0.1381414830684662,
+    "map_50": 0.5644903182983398,
     "map_75": 0.007127899676561356,
     "mar_100": 0.21826086938381195
   }
