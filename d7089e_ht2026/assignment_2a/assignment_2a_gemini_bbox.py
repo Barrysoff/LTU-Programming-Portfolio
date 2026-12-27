@@ -83,7 +83,6 @@ class AssignmentConfig:
     vis_dpi: int = 300
     n_examples: int = 2                             # number of best / worst pages to visualise
 
-
     @property
     def extracted_dir(self) -> Path:
         return self.data_dir / "extracted"
@@ -321,7 +320,8 @@ def select_best_worst_indices(
     if n_examples <= 0 or not per_image_map:
         return [], []
 
-    order = np.argsort(np.asarray(per_image_map, dtype=np.float64))
+    scores = np.nan_to_num(np.asarray(per_image_map, dtype=np.float64), nan=-1.0)
+    order = np.argsort(scores)
     n = len(order)
     k = min(n_examples, n)
 
@@ -495,19 +495,7 @@ def run_dataset_evaluation(
     metrics_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     vis_dir = cfg.outputs_dir / "vis"
-    if cfg.save_all_visualizations:
-        for idx, res in enumerate(results):
-            stem = Path(res.path).stem
-            gt = targets[idx]["boxes"] if targets else None
-            visualize_predictions(
-                res,
-                vis_dir / f"{dataset_name}_{idx:02d}_{stem}.png",
-                vis_conf=cfg.vis_conf,
-                gt_boxes=gt,
-                image_map=per_image_map[idx] if per_image_map else None,
-                dpi=cfg.vis_dpi,
-            )
-    elif results:
+    if results:
         # Save a clean Part 1 visualization (predictions only) for Bentham
         if dataset_name == "bentham":
             visualize_predictions(
@@ -519,7 +507,19 @@ def run_dataset_evaluation(
                 dpi=cfg.vis_dpi,
             )
 
-        # Save best and worst pages with GT overlay when labels are available
+        if cfg.save_all_visualizations:
+            for idx, res in enumerate(results):
+                stem = Path(res.path).stem
+                gt = targets[idx]["boxes"] if targets else None
+                visualize_predictions(
+                    res,
+                    vis_dir / f"{dataset_name}_{idx:02d}_{stem}.png",
+                    vis_conf=cfg.vis_conf,
+                    gt_boxes=gt,
+                    image_map=per_image_map[idx] if per_image_map else None,
+                    dpi=cfg.vis_dpi,
+                )
+
         if per_image_map:
             best_indices, worst_indices = select_best_worst_indices(
                 per_image_map=per_image_map,
@@ -536,7 +536,7 @@ def run_dataset_evaluation(
                         image_map=per_image_map[idx],
                         dpi=cfg.vis_dpi,
                     )
-        else:
+        elif not cfg.save_all_visualizations:
             # Fallback if a dataset has no ground-truth labels
             stem = Path(results[0].path).stem
             visualize_predictions(
@@ -592,5 +592,3 @@ if __name__ == "__main__":
     # Override save_all_visualizations=True only when a full visual inspection export is needed
     summary = main()
     print(json.dumps(summary, indent=2))
-
-

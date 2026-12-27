@@ -1,0 +1,16 @@
+{
+  "detection_stats": {
+    "num_images": 3,
+    "total_detections": 164,
+    "mean_detections_per_image": 54.666666666666664,
+    "mean_confidence": 0.5740554325464295,
+    "median_box_height_px": 79.55621337890625
+  },
+  "segm_map": {
+    "num_images": 3,
+    "map": 0.2102275937795639,
+    "map_50": 0.6752016544342041,
+    "map_75": 0.03905244544148445,
+    "mar_100": 0.28260868787765503
+  }
+}

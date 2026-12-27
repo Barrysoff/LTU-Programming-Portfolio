@@ -50,11 +50,10 @@ class AssignmentConfig:
     vis_conf: float = 0.25
     mask_thresh: float = 0.5
     batch_size: int = 1
-    device: str = "0" if torch.cuda.is_available() else "cpu"
+    device: str = "cpu" if torch.cuda.is_available() else "cpu" # Memery-efficient CPU fallback, GPU ran out of memory on Gemini
     save_all_visualizations: bool = True
     vis_dpi: int = 300
     n_examples: int = 2                         # number of best / worst pages to visualise
-
 
     @property
     def extracted_dir(self) -> Path:
@@ -260,7 +259,8 @@ def select_best_worst_indices(
     if n_examples <= 0 or not per_image_map:
         return [], []
 
-    order = np.argsort(np.asarray(per_image_map, dtype=np.float64))
+    scores = np.nan_to_num(np.asarray(per_image_map, dtype=np.float64), nan=-1.0)
+    order = np.argsort(scores)
     n = len(order)
     k = min(n_examples, n)
 
@@ -472,19 +472,7 @@ def run_dataset_evaluation(
     metrics_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     vis_dir = cfg.outputs_dir / "vis"
-    if cfg.save_all_visualizations:
-        for idx, res in enumerate(results):
-            stem = Path(res.path).stem
-            gt_polys = gt_polygons_all[idx] if gt_polygons_all else None
-            visualize_polygon_predictions(
-                res,
-                vis_dir / f"{dataset_name}_{idx:02d}_{stem}.png",
-                vis_conf=cfg.vis_conf,
-                gt_polygons=gt_polys,
-                image_map=per_image_map[idx] if per_image_map else None,
-                dpi=cfg.vis_dpi,
-            )
-    elif results:
+    if results:
         if dataset_name == "bentham":
             visualize_polygon_predictions(
                 results[0],
@@ -494,6 +482,19 @@ def run_dataset_evaluation(
                 image_map=None,
                 dpi=cfg.vis_dpi,
             )
+
+        if cfg.save_all_visualizations:
+            for idx, res in enumerate(results):
+                stem = Path(res.path).stem
+                gt_polys = gt_polygons_all[idx] if gt_polygons_all else None
+                visualize_polygon_predictions(
+                    res,
+                    vis_dir / f"{dataset_name}_{idx:02d}_{stem}.png",
+                    vis_conf=cfg.vis_conf,
+                    gt_polygons=gt_polys,
+                    image_map=per_image_map[idx] if per_image_map else None,
+                    dpi=cfg.vis_dpi,
+                )
 
         if per_image_map:
             best_indices, worst_indices = select_best_worst_indices(
@@ -511,7 +512,7 @@ def run_dataset_evaluation(
                         image_map=per_image_map[idx],
                         dpi=cfg.vis_dpi,
                     )
-        else:
+        elif not cfg.save_all_visualizations:
             stem = Path(results[0].path).stem
             visualize_polygon_predictions(
                 results[0],
