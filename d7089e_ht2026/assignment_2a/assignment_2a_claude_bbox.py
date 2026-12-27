@@ -7,16 +7,13 @@ Author: Mattias Westermark
 Note: Gemini has been used as a programming partner, tutor, and a sounding board.
 (Library references: keep the list from the original header.)
 """
-
-# %%
-
 from __future__ import annotations
 
-"""Part 0) Setup and configuration"""
-
+# %%
+# Part 0) Setup and configuration
 import json
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import cv2
@@ -33,15 +30,17 @@ IMG_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 @dataclass(frozen=True)
 class Config:
     data_dir: Path = Path("data")
-    outputs_dir: Path = Path("outputs")
-    imgsz: int = 1280          # model was trained at 1280 px
-    conf_eval: float = 0.001   # low threshold -> full precision/recall curve for mAP
-    conf_vis: float = 0.25     # threshold only for drawing / counting lines
-    max_det: int = 100         # matches torchmetrics' largest max_detection_threshold
+    outputs_dir: Path = Path("output_claude_bbox")
+    imgsz: int = 1280            # model was trained at 1280 px
+    conf_eval: float = 0.001     # low threshold -> full precision/recall curve for mAP
+    conf_vis: float = 0.25       # threshold only for drawing / counting lines
+    max_det: int = 100           # matches torchmetrics' largest max_detection_threshold
     batch_size: int = 1
+    device: str = "auto"         # "auto" = GPU if available, else CPU; or "cuda:0", "cpu"
+    half: bool = False           # FP16 inference on GPU (faster, slightly different scores)
     class_agnostic: bool = True  # single class "text line"
-    n_examples: int = 2        # number of best / worst pages to visualise
-    save_all_vis: bool = True   # NEW: save an overlay for every page
+    n_examples: int = 2          # number of best / worst pages to visualise
+    save_all_vis: bool = True    # save an overlay for every page
     vis_dpi: int = 300
 
     @property
@@ -71,7 +70,26 @@ class Page:
 
 
 # %%
-"""Part 1) Apply the model"""
+# Part 1) Apply the model
+
+def select_device(preference: str = "auto") -> str:
+    """Prefer CUDA GPU, then Apple MPS, then CPU. An explicit preference is respected."""
+    if preference != "auto":
+        if preference.startswith("cuda") and not torch.cuda.is_available():
+            raise RuntimeError(f"Device '{preference}' requested, but CUDA is not available")
+        return preference
+    if torch.cuda.is_available():
+        device = "cuda:0"
+        print(f"Using GPU: {torch.cuda.get_device_name(0)} "
+              f"(CUDA {torch.version.cuda}, torch {torch.__version__})")
+    elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        device = "mps"
+        print("Using Apple MPS")
+    else:
+        device = "cpu"
+        print("CUDA not available - running on CPU")
+    return device
+
 
 def find_images(root: Path) -> list[Path]:
     if not root.exists():
@@ -127,11 +145,13 @@ def load_gt(label_path: Path, w: int, h: int):
 
 def run_inference(model: YOLO, images: list[Path], labels_by_stem: dict[str, Path],
                   cfg: Config) -> list[Page]:
-    """Part 1d. Streams results and keeps only tensors, so memory stays bounded."""
+    """Part 1d. Streams results and keeps only CPU tensors, so memory stays bounded."""
     pages: list[Page] = []
     for res in model.predict(source=[str(p) for p in images], imgsz=cfg.imgsz,
                              conf=cfg.conf_eval, max_det=cfg.max_det,
-                             batch=cfg.batch_size, stream=True, verbose=False):
+                             batch=cfg.batch_size, stream=True, verbose=False,
+                             device=cfg.device,
+                             half=cfg.half and cfg.device.startswith("cuda")):
         h, w = res.orig_shape
         b = res.boxes
         page = Page(
@@ -182,7 +202,7 @@ def visualize(page: Page, save_path: Path, cfg: Config, title: str = "") -> None
 
 
 # %%
-"""Part 2) Evaluate the model"""
+# Part 2) Evaluate the model
 
 def to_torchmetrics(page: Page, cfg: Config):
     pred_lbl = torch.zeros_like(page.pred_labels) if cfg.class_agnostic else page.pred_labels
@@ -240,7 +260,7 @@ def evaluate_dataset(model: YOLO, name: str, cfg: Config) -> dict:
         print(f"[{name}] warning: {len(pages) - len(labelled)} image(s) without ground truth")
 
     summary: dict = {"num_images": len(pages), "num_labelled": len(labelled),
-                     **detection_stats(pages, cfg.conf_vis)}
+                     "device": cfg.device, **detection_stats(pages, cfg.conf_vis)}
     vis_dir = cfg.outputs_dir / "vis" / name
 
     # Per-page scores first, so they can be shown in every title
@@ -272,14 +292,14 @@ def evaluate_dataset(model: YOLO, name: str, cfg: Config) -> dict:
 
 
 # %%
-"""Part 2 + Part 3) Pipeline"""
+# Part 2 + Part 3) Pipeline
 
 def main(cfg: Config | None = None) -> dict[str, dict]:
     cfg = cfg or Config()
+    cfg = replace(cfg, device=select_device(cfg.device))   # resolve "auto" once
     model = load_model(cfg.weights_path)
     return {name: evaluate_dataset(model, name, cfg) for name in ("bentham", "simancas")}
 
 
 if __name__ == "__main__":
     print(json.dumps(main(), indent=2))
-# %%
