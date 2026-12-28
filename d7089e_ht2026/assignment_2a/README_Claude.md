@@ -20,7 +20,7 @@ historical document pages to segment text lines. The pipeline covers all three p
 
 ```
 assignment_2a/
-├── assignment_2a_claude_bbox.py   # main program (bbox evaluation)
+├── assignment_2a.py               # main program (bbox evaluation)
 ├── benchmark_batch.py             # optional: inference timing for different batch sizes
 ├── README.md
 ├── data/
@@ -61,7 +61,7 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 Place the assignment files in `data/` and run:
 
 ```powershell
-python assignment_2a_claude_bbox.py
+python assignment_2a.py
 ```
 
 The archives are extracted automatically on the first run. The program evaluates Bentham and
@@ -87,9 +87,9 @@ main(Config(device="cpu", outputs_dir=Path("outputs_cpu")))
 | `batch_size` | 1 | Inference batch size |
 | `device` | `"auto"` | CUDA GPU if available, then Apple MPS, then CPU; or e.g. `"cuda:0"`, `"cpu"` |
 | `class_agnostic` | `True` | Single class ("Textline"), evaluated without class labels |
-| `save_all_vis` | `True` | Save an overlay image for every page |
+| `save_all_vis` | `False` | Save an overlay image for every page |
 | `n_examples` | 2 | Number of best and worst pages saved as examples |
-| `vis_dpi` | 300 | Resolution of saved figures |
+| `vis_dpi` | 200 | Resolution of saved figures |
 
 ## Output
 
