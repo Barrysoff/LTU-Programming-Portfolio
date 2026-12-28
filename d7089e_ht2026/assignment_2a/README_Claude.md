@@ -1,6 +1,3 @@
-Här är ett förslag till `README.md`. Jag har skrivit den på engelska, eftersom koden, kommentarerna och uppgiften är på engelska. Vill du ha den på svenska kan jag översätta den.
-
-````markdown
 # D7089E Assignment 2 – Option A: Text Line Segmentation and Domain Shift with YOLO26n
 
 > **Note on authorship:** This README was written by AI (Claude, Anthropic) and reviewed by the author, Mattias Westermark.
