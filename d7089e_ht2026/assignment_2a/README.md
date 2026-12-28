@@ -13,15 +13,15 @@ All paths, inference settings, and visualization flags are centralized in a sing
 ```text
 .
 ├── data/
-│   ├── model_weights.pt        # Pre-trained YOLO26n weights (Bentham, imgsz=1280)
-│   ├── bentham_test.zip        # Bentham test archive (33 images + YOLO polygon labels)
-│   ├── simancas_test.zip       # Simancas test archive (3 images for domain shift)
-│   └── extracted/              # Auto-extracted dataset directories
-├── output/
-│   ├── metrics/                # Exported JSON summaries (detection stats + COCO bbox mAP)
-│   └── vis/                    # Saved prediction and ground-truth overlay figures (.png)
+│   ├── model_weights.pt              # Pre-trained YOLO26n weights (Bentham, imgsz=1280)
+│   ├── bentham_test.zip              # Bentham test archive (33 images + YOLO polygon labels)
+│   ├── simancas_test.zip             # Simancas test archive (3 images for domain shift)
+│   └── extracted/                    # Auto-extracted dataset directories
+├── output_gemini_bbox/
+│   ├── metrics/                      # Exported JSON summaries (detection stats + COCO bbox mAP)
+│   └── vis/                          # Saved prediction and ground-truth overlay figures (.png)
 ├── README.md
-└── assignment_2a.ipynb         # Main Jupyter notebook (.ipynb) / exported script (.py)
+└── assignment_2a.py                  # Main Python script (bbox evaluation)
 ```
 
 ---
@@ -35,12 +35,11 @@ All paths, inference settings, and visualization flags are centralized in a sing
 * `torch` *(CUDA-enabled build recommended if running on an NVIDIA GPU)*
 * `torchmetrics`
 * `ultralytics`
-* `jupyter` *(if running the `.ipynb` notebook)*
 
 Install dependencies with:
 
 ```bash
-pip install numpy opencv-python matplotlib torch torchmetrics ultralytics jupyter
+pip install numpy opencv-python matplotlib torch torchmetrics ultralytics
 ```
 
 ---
@@ -48,11 +47,17 @@ pip install numpy opencv-python matplotlib torch torchmetrics ultralytics jupyte
 ## Usage
 
 1. Place `model_weights.pt`, `bentham_test.zip`, and `simancas_test.zip` in the `data/` directory.
-2. Open `assignment_2a.ipynb` (or run the exported `assignment_2a.py` script) and execute all cells from top to bottom. Archives are extracted automatically into `data/extracted/` if not already unpacked.
-3. To control visualization export volume and resolution, adjust `save_all_visualizations` and `vis_dpi` in `AssignmentConfig`:
+2. Run the script from the project root:
+   ```bash
+   python assignment_2a.py
+   ```
+   Archives are extracted automatically into `data/extracted/` if not already unpacked.
+3. To control visualization export volume, resolution, and number of highlighted examples, adjust `AssignmentConfig`:
    ```python
-   save_all_visualizations: bool = False  # True exports all pages; False exports sample + best/worst
-   vis_dpi: int = 200                     # Increase (e.g. 300) for high-resolution inspection
+   outputs_dir: Path = Path("output_gemini_bbox")
+   save_all_visualizations: bool = False  # True exports all pages in addition to sample + best/worst
+   vis_dpi: int = 200                     # Resolution (DPI) for saved PNG visualizations
+   n_examples: int = 2                    # Number of best / worst pages to export
    ```
 
 ---
@@ -60,13 +65,13 @@ pip install numpy opencv-python matplotlib torch torchmetrics ultralytics jupyte
 ## Pipeline Overview
 
 * **Part 0 – Setup & Configuration**
-  Imports dependencies and defines `AssignmentConfig` with derived data paths, inference thresholds (`eval_conf` vs. `vis_conf`), device selection, and visualization flags.
+  Imports dependencies and defines `AssignmentConfig` with derived data paths, inference thresholds (`eval_conf` vs. `vis_conf`), automatic device selection, and visualization settings.
 * **Part 1 – Model Application & Visualization**
-  Unpacks archives, loads the YOLO26n architecture and single-class weights directly from `model_weights.pt`, runs inference at `imgsz=1280` with `eval_conf=0.001` for full precision–recall curve coverage, and renders bounding-box/polygon overlays filtered at `vis_conf=0.25` with optional ground-truth boxes, legend, and per-image mAP titles.
+  Unpacks archives, loads the YOLO26n architecture and single-class weights directly from `model_weights.pt`, runs inference at `imgsz=1280` with `eval_conf=0.001` for full precision–recall curve coverage, and renders bounding-box/polygon overlays filtered at `vis_conf=0.25` with optional ground-truth boxes, legend, and per-image mAP titles. Always exports a clean predictions-only Bentham sample (`bentham_part1_sample_*.png`).
 * **Part 2 – Performance Evaluation (Bentham)**
-  Converts normalized YOLO polygon ground truth to clipped pixel-space `xyxy` boxes, computes class-agnostic COCO `mAP@[0.50:0.95]`, `mAP@50`, `mAP@75`, and `mAR@100` via `TorchMetrics`, exports metrics to `output/metrics/bentham_summary.json`, and saves visual overlays (including best and worst pages by per-image mAP).
+  Converts normalized YOLO polygon ground truth to clipped pixel-space `xyxy` boxes, computes class-agnostic COCO `mAP@[0.50:0.95]`, `mAP@50`, `mAP@75`, and `mAR@100` via `TorchMetrics`, exports metrics to `output_gemini_bbox/metrics/bentham_summary.json`, and saves visual overlays. When ground-truth labels exist, the top-`n_examples` best and bottom-`n_examples` worst pages (`bentham_best_1_*.png`, `bentham_worst_1_*.png`, etc.) are always exported without overlap regardless of `save_all_visualizations`.
 * **Part 3 – Domain-Shift Evaluation (Simancas)**
-  Applies the same Bentham-trained model to the Simancas test set, computes label-free detection statistics (detection counts, mean confidence, median box height) alongside COCO bbox mAP when labels are available, and exports results to `output/metrics/simancas_summary.json` and `output/vis/`.
+  Applies the same Bentham-trained model to the Simancas test set, computes label-free detection statistics (detection counts, mean confidence, median box height) alongside COCO bbox mAP when labels are available, and exports results to `output_gemini_bbox/metrics/simancas_summary.json` and `output_gemini_bbox/vis/`.
 
 ---
 
@@ -75,14 +80,15 @@ pip install numpy opencv-python matplotlib torch torchmetrics ultralytics jupyte
 | Parameter | Default | Purpose |
 | :--- | :--- | :--- |
 | `data_dir` | `Path("data")` | Root folder for weights and input zip archives |
-| `outputs_dir` | `Path("output")` | Root folder for exported metrics and visualizations |
+| `outputs_dir` | `Path("output_gemini_bbox")` | Root folder for exported metrics and visualizations |
 | `imgsz` | `1280` | Inference image size matching model training |
 | `eval_conf` | `0.001` | Low confidence threshold during inference for full PR-curve mAP |
 | `vis_conf` | `0.25` | Confidence threshold for filtering visualized boxes and label-free stats |
 | `batch_size` | `1` | Inference batch size |
 | `device` | `"0"` / `"cpu"` | Automatically selects CUDA GPU `"0"` if available, else `"cpu"` |
-| `save_all_visualizations` | `True` | Export overlays for all pages (`True`) or only sample + best/worst (`False`) |
+| `save_all_visualizations` | `True` | Export overlays for all pages in addition to sample + best/worst |
 | `vis_dpi` | `300` | Output resolution (DPI) for saved PNG visualizations |
+| `n_examples` | `2` | Number of best and worst pages (by per-image mAP) to export |
 
 ---
 
