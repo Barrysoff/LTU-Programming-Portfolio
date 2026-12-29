@@ -225,3 +225,18 @@ __pycache__/
 
 d7089e_ht2026/assignment_2a/data/*.zip
 d7089e_ht2026/assignment_2a/data/*.pt
+
+# Ultralytics training/validation runs & checkpoints
+runs/
+**/runs/
+*.pt
+*.onnx
+
+# Assignment 2a output directories (bbox & polygon)
+**/output_gemini_bbox/
+**/output_gemini_polygon/
+**/output/
+
+# Downloaded / extracted datasets & caches
+**/data/extracted/
+*.cache
