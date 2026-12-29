@@ -235,6 +235,8 @@ runs/
 # Assignment 2a output directories (bbox & polygon)
 **/output_gemini_bbox/
 **/output_gemini_polygon/
+**/output_claude_bbox/
+**/output_claude_polygon/
 **/output/
 
 # Downloaded / extracted datasets & caches
