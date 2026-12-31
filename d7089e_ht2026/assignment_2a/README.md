@@ -1,102 +1,112 @@
-# D7089E – Document Analysis and Recognition (Assignment 2, Option A)
+> **Note:** This README was drafted with the assistance of AI (Gemini) and reviewed by the author.
 
-This repository contains the inference, evaluation, and visualization pipeline for assignment **D7089E (Assignment 2, Option A)**, covering handwritten text-line segmentation with a pre-trained **YOLO26n** model on the **Bentham** test set (33 pages) and domain-shift evaluation on the **Simancas** test set (3 pages).
+# D7089E – Assignment 2 (Option A): Text Line Segmentation & Domain Shift
 
-All paths, inference settings, and visualization flags are centralized in a single `AssignmentConfig` dataclass, with automatic GPU detection (`cuda`) and fallback to CPU.
+**Author:** Mattias Westermark
 
-> **Note:** This `README.md` was generated with the assistance of AI (Gemini) and reviewed by the author.
+**Course:** D7089E Document Analysis and Recognition (HT 2026)
 
----
+**Model:** YOLO26n (`model_weights.pt`, pre-trained on Bentham at `imgsz=1280`)
+
+## Overview
+
+This repository contains the code and evaluation pipeline for historical text line segmentation using a pre-trained YOLO26n model:
+
+* **Part 1:** Inference and visualization of predicted bounding boxes and polygons on the Bentham test set.
+
+* **Part 2:** Quantitative evaluation (`mAP@0.50`, `mAP@0.75`, `mAP@[0.50:0.95]`) and qualitative best/worst-page analysis on Bentham (33 pages).
+
+* **Part 3:** Domain-shift evaluation and discussion on the Simancas dataset (3 pages).
 
 ## Project Structure
 
-```text
-.
-├── data/
-│   ├── model_weights.pt              # Pre-trained YOLO26n weights (Bentham, imgsz=1280)
-│   ├── bentham_test.zip              # Bentham test archive (33 images + YOLO polygon labels)
-│   ├── simancas_test.zip             # Simancas test archive (3 images for domain shift)
-│   └── extracted/                    # Auto-extracted dataset directories
-├── output_gemini_bbox/
-│   ├── metrics/                      # Exported JSON summaries (detection stats + COCO bbox mAP)
-│   └── vis/                          # Saved prediction and ground-truth overlay figures (.png)
-├── README.md
-└── assignment_2a.py                  # Main Python script (bbox evaluation)
+```
+assignment_2a/
+├── assignment_2a.py          # Main evaluation & visualization pipeline
+├── conf2.py                  # Low-confidence debug visualization (conf=0.001)
+├── README.md                 # Project overview & run instructions
+├── data/                     # Input data (not tracked in output)
+│   ├── model_weights.pt
+│   ├── bentham_test.zip
+│   ├── simancas_test.zip
+│   └── extracted/            # Auto-extracted archives
+└── output/                   # Generated artifacts
+    ├── metrics/              # JSON summaries (rounded to 4 decimals)
+    │   ├── bentham_summary.json
+    │   └── simancas_summary.json
+    └── vis/                  # Visualizations (conf >= 0.25) and debug images
+
 ```
 
----
+## Setup & Usage
 
-## Requirements
+### Prerequisites
 
-* **Python 3.10+**
-* `numpy`
-* `opencv-python`
-* `matplotlib`
-* `torch` *(CUDA-enabled build recommended if running on an NVIDIA GPU)*
-* `torchmetrics`
-* `ultralytics`
+Install the required Python packages:
 
-Install dependencies with:
-
-```bash
+```
 pip install numpy opencv-python matplotlib torch torchmetrics ultralytics
+
 ```
 
----
+### 1. Run the Main Pipeline
 
-## Usage
+Extracts archives if needed, runs inference at `eval_conf=0.001`, computes TorchMetrics COCO bbox metrics, exports 4-decimal JSON summaries, and saves visualizations filtered at `vis_conf=0.25`:
 
-1. Place `model_weights.pt`, `bentham_test.zip`, and `simancas_test.zip` in the `data/` directory.
-2. Run the script from the project root:
-   ```bash
-   python assignment_2a.py
-   ```
-   Archives are extracted automatically into `data/extracted/` if not already unpacked.
-3. To control visualization export volume, resolution, and number of highlighted examples, adjust `AssignmentConfig`:
-   ```python
-   outputs_dir: Path = Path("output_gemini_bbox")
-   save_all_visualizations: bool = False  # True exports all pages in addition to sample + best/worst
-   vis_dpi: int = 200                     # Resolution (DPI) for saved PNG visualizations
-   n_examples: int = 2                    # Number of best / worst pages to export
-   ```
+```
+python assignment_2a.py
 
----
+```
 
-## Pipeline Overview
+### 2. Run the Low-Confidence Debug Script (`conf2.py`)
 
-* **Part 0 – Setup & Configuration**
-  Imports dependencies and defines `AssignmentConfig` with derived data paths, inference thresholds (`eval_conf` vs. `vis_conf`), automatic device selection, and visualization settings.
-* **Part 1 – Model Application & Visualization**
-  Unpacks archives, loads the YOLO26n architecture and single-class weights directly from `model_weights.pt`, runs inference at `imgsz=1280` with `eval_conf=0.001` for full precision–recall curve coverage, and renders bounding-box/polygon overlays filtered at `vis_conf=0.25` with optional ground-truth boxes, legend, and per-image mAP titles. Always exports a clean predictions-only Bentham sample (`bentham_part1_sample_*.png`).
-* **Part 2 – Performance Evaluation (Bentham)**
-  Converts normalized YOLO polygon ground truth to clipped pixel-space `xyxy` boxes, computes class-agnostic COCO `mAP@[0.50:0.95]`, `mAP@50`, `mAP@75`, and `mAR@100` via `TorchMetrics`, exports metrics to `output_gemini_bbox/metrics/bentham_summary.json`, and saves visual overlays. When ground-truth labels exist, the top-`n_examples` best and bottom-`n_examples` worst pages (`bentham_best_1_*.png`, `bentham_worst_1_*.png`, etc.) are always exported without overlap regardless of `save_all_visualizations`.
-* **Part 3 – Domain-Shift Evaluation (Simancas)**
-  Applies the same Bentham-trained model to the Simancas test set, computes label-free detection statistics (detection counts, mean confidence, median box height) alongside COCO bbox mAP when labels are available, and exports results to `output_gemini_bbox/metrics/simancas_summary.json` and `output_gemini_bbox/vis/`.
+Generates clean visualizations at `conf=0.001` with solid blue prediction boxes, dashed red ground-truth boxes, and a resolution-scaled `GT | Pred` count badge (paths are resolved relative to the project root):
 
----
+```
+python conf2.py
 
-## Key Configuration (`AssignmentConfig`)
+```
 
-| Parameter | Default | Purpose |
-| :--- | :--- | :--- |
-| `data_dir` | `Path("data")` | Root folder for weights and input zip archives |
-| `outputs_dir` | `Path("output_gemini_bbox")` | Root folder for exported metrics and visualizations |
-| `imgsz` | `1280` | Inference image size matching model training |
-| `eval_conf` | `0.001` | Low confidence threshold during inference for full PR-curve mAP |
-| `vis_conf` | `0.25` | Confidence threshold for filtering visualized boxes and label-free stats |
-| `batch_size` | `1` | Inference batch size |
-| `device` | `"0"` / `"cpu"` | Automatically selects CUDA GPU `"0"` if available, else `"cpu"` |
-| `save_all_visualizations` | `True` | Export overlays for all pages in addition to sample + best/worst |
-| `vis_dpi` | `300` | Output resolution (DPI) for saved PNG visualizations |
-| `n_examples` | `2` | Number of best and worst pages (by per-image mAP) to export |
+Optional arguments:
 
----
+```
+python conf2.py \
+  --weights data/model_weights.pt \
+  --images data/extracted/bentham_test/bentham_test/images/115_111_004.jpg \
+  --out-dir output \
+  --imgsz 1280 \
+  --iou 0.7 \
+  --max-det 1000
 
-## References & Libraries
+```
 
-* **NumPy** – Harris et al. (2020), *Array programming with NumPy*, Nature.
-* **OpenCV** – Bradski (2000), *The OpenCV Library*, Dr. Dobb's Journal.
-* **Matplotlib** – Hunter (2007), *Matplotlib: A 2D Graphics Environment*, Computing in Science & Engineering.
-* **PyTorch** – Paszke et al. (2019), *PyTorch: An Imperative Style, High-Performance Deep Learning Library*, NeurIPS.
-* **TorchMetrics** – `MeanAveragePrecision` (`iou_type="bbox"`), Lightning AI.
-* **Ultralytics YOLO** – YOLO26n inference framework (`ultralytics`).
+## Key Results Summary (`imgsz=1280`, `eval_conf=0.001`, `vis_conf=0.25`)
+
+| Metric | Bentham (33 pages) | Simancas (3 pages) | 
+| ----- | ----- | ----- | 
+| **mAP@0.50** | 0.9785 | 0.5645 | 
+| **mAP@0.75** | 0.8612 | 0.0071 | 
+| **mAP@\[0.50:0.95\]** | 0.7231 | 0.1381 | 
+| **Pred/GT ratio (`conf=0.25`)** | 1.0047 | 1.4261 | 
+| **Mean confidence (`conf=0.25`)** | 0.7123 | 0.5740 | 
+| **Median rel. line height** | 0.0292 | 0.0512 | 
+
+*Note: All dataset-level `mAP` metrics are computed on the full candidate list (`conf=0.001`) using TorchMetrics `MeanAveragePrecision`. `vis_conf=0.25` is used only for human-readable visualizations and operational detection statistics. On Simancas, `conf2.py` visualizations can hit the `max_det=1000` cap at `conf=0.001` due to domain shift, bleed-through, and tight line spacing.*
+
+## References
+
+* **NumPy:** Harris, C. R., et al. (2020). *Array programming with NumPy*. Nature, 585(7825), 357–362.
+
+* **OpenCV:** Bradski, G. (2000). *The OpenCV Library*. Dr. Dobb's Journal of Software Tools.
+
+* **Matplotlib:** Hunter, J. D. (2007). *Matplotlib: A 2D graphics environment*. Computing in Science & Engineering, 9(3), 90–95.
+
+* **PyTorch:** Paszke, A., et al. (2019). *PyTorch: An imperative style, high-performance deep learning library*. NeurIPS 32, 8024–8035.
+
+* **TorchMetrics:** https://lightning.ai/docs/torchmetrics/stable/detection/mean_average_precision
+
+* **Ultralytics YOLO:** https://docs.ultralytics.com/modes/predict
+
+## Note on AI Usage
+
+Gemini has been used as a programming partner, tutor, and sounding board during development and analysis.

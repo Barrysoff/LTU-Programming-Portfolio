@@ -1,0 +1,37 @@
+[1mdiff --git a/.gitignore b/.gitignore[m
+[1mindex a0c19eb..3c18379 100644[m
+[1m--- a/.gitignore[m
+[1m+++ b/.gitignore[m
+[36m@@ -216,6 +216,8 @@[m [md7089e_ht2026/assignment_2a/data/extracted/[m
+ [m
+ # Generated outputs, plots, and metric exports[m
+ d7089e_ht2026/assignment_2a/outputs/[m
+[32m+[m[32md7089e_ht2026/assignment_2a/output/[m
+[32m+[m[32md7089e_ht2026/assignment_2a/output_gemini_ny/[m
+ [m
+ # Jupyter checkpoints & cache[m
+ .ipynb_checkpoints/[m
+[36m@@ -224,21 +226,4 @@[m [m__pycache__/[m
+ [m
+ [m
+ d7089e_ht2026/assignment_2a/data/*.zip[m
+[31m-d7089e_ht2026/assignment_2a/data/*.pt[m
+[31m-[m
+[31m-# Ultralytics training/validation runs & checkpoints[m
+[31m-runs/[m
+[31m-**/runs/[m
+[31m-*.pt[m
+[31m-*.onnx[m
+[31m-[m
+[31m-# Assignment 2a output directories (bbox & polygon)[m
+[31m-**/output_gemini_bbox/[m
+[31m-**/output_gemini_polygon/[m
+[31m-**/output_claude_bbox/[m
+[31m-**/output_claude_polygon/[m
+[31m-**/output/[m
+[31m-[m
+[31m-# Downloaded / extracted datasets & caches[m
+[31m-**/data/extracted/[m
+[31m-*.cache[m
+[32m+[m[32md7089e_ht2026/assignment_2a/data/*.pt[m
+\ No newline at end of file[m

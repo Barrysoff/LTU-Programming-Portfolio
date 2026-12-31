@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "dataset": "simancas",
+    "device": "0",
+    "imgsz": 1280,
+    "eval_conf": 0.001,
+    "vis_conf": 0.25
+  },
+  "detection_stats": {
+    "num_images": 3,
+    "total_detections_vis_conf": 164,
+    "mean_detections_per_image_vis_conf": 54.666666666666664,
+    "total_detections_eval_conf": 2610,
+    "mean_detections_per_image_eval_conf": 870.0,
+    "mean_confidence_vis_conf": 0.5739794433480356,
+    "median_box_height_px": 79.55010986328125,
+    "median_rel_line_height": 0.05122392252087593,
+    "pred_to_gt_ratio_vis_conf": 1.4260869565217391
+  },
+  "bbox_map": {
+    "num_images": 3,
+    "num_labelled_images": 3,
+    "gt_total_lines": 115,
+    "gt_lines_per_image_mean": 38.333333333333336,
+    "map": 0.1381414830684662,
+    "map_50": 0.5644903182983398,
+    "map_75": 0.007127899676561356,
+    "mar_1": 0.005217391531914473,
+    "mar_10": 0.06086956337094307,
+    "mar_100": 0.21826086938381195
+  },
+  "per_image_metrics": [
+    {
+      "image": "CCA_CED_0040_0011.jpg",
+      "gt_lines": 40,
+      "pred_eval_conf": 1000,
+      "pred_vis_conf": 53,
+      "pred_to_gt_ratio_vis": 1.325,
+      "map": 0.02288680337369442,
+      "map_50": 0.17633982002735138,
+      "map_75": 0.0
+    },
+    {
+      "image": "AGS_CCA_CED_0256_0065.jpg",
+      "gt_lines": 37,
+      "pred_eval_conf": 615,
+      "pred_vis_conf": 40,
+      "pred_to_gt_ratio_vis": 1.0811,
+      "map": 0.1770673245191574,
+      "map_50": 0.7432802319526672,
+      "map_75": 0.006000600289553404
+    },
+    {
+      "image": "AGS_CCA_CED_0298_0304.jpg",
+      "gt_lines": 38,
+      "pred_eval_conf": 995,
+      "pred_vis_conf": 71,
+      "pred_to_gt_ratio_vis": 1.8684,
+      "map": 0.23504012823104858,
+      "map_50": 0.7267123460769653,
+      "map_75": 0.023079808801412582
+    }
+  ]
+}
